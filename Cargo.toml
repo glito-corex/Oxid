@@ -1,0 +1,17 @@
+[package]
+name = "rust_html_engine"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+members = ["image_decoder"]
+resolver = "2"
+
+[dependencies]
+html5ever = "0.33"
+markup5ever_rcdom = "0.5.4-unofficial"
+cssparser = "0.35"
+serde_json = "1"
+notify = "8"
+libloading = "0.8"
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }

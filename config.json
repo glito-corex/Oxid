@@ -1,0 +1,9 @@
+{
+  "width": 1000,
+  "height": 720,
+  "min_width": 400,
+  "min_height": 300,
+  "max_width": 0,
+  "max_height": 0,
+  "show_title_bar": false
+}
