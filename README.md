@@ -1,2 +1,2 @@
 #projet use ai,
-// chatgpt and claude and glubo ai / meta ai
+chatgpt | claude | glubo ai | meta ai
