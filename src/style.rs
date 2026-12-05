@@ -4,6 +4,7 @@ struct Style {
     font_family: Option<String>, font_weight: Option<i32>, text_align: Option<String>,
     font_italic: Option<bool>, text_decoration: Option<String>, line_height: Option<f32>, letter_spacing: Option<i32>,
     border_color: Option<u32>, border_width: i32, border_style: Option<String>,
+    display: Option<String>, flex_direction: Option<String>, justify_content: Option<String>, align_items: Option<String>, gap: i32,
     margin: i32, padding: i32, radius: i32,
     width: Option<PositionValue>, height: Option<PositionValue>,
     margin_top: Option<i32>, margin_right: Option<i32>, margin_bottom: Option<i32>, margin_left: Option<i32>,
@@ -85,6 +86,11 @@ fn apply_declarations(style:&mut Style,source:&str) {
             "border-width"=>style.border_width=v.trim_end_matches("px").parse::<i32>().unwrap_or(0).clamp(0,30),
             "border-style"=>{let value=v.to_lowercase();if matches!(value.as_str(),"none"|"solid"|"dashed"|"dotted"){style.border_style=Some(value)}},
             "border"=>{for part in v.split_whitespace(){if let Some(value)=part.strip_suffix("px").and_then(|n|n.parse::<i32>().ok()){style.border_width=value.clamp(0,30)}else if matches!(part,"none"|"solid"|"dashed"|"dotted"){style.border_style=Some(part.to_string())}else if let Some(color)=parse_color(part){style.border_color=Some(color)}}},
+            "display"=>{let value=v.to_lowercase();if matches!(value.as_str(),"flex"|"block"|"none"){style.display=Some(value)}},
+            "flex-direction"=>{let value=v.to_lowercase();if matches!(value.as_str(),"row"|"column"){style.flex_direction=Some(value)}},
+            "justify-content"=>{let value=v.to_lowercase();if matches!(value.as_str(),"flex-start"|"center"|"flex-end"|"space-between"|"space-around"|"space-evenly"){style.justify_content=Some(value)}},
+            "align-items"=>{let value=v.to_lowercase();if matches!(value.as_str(),"stretch"|"flex-start"|"center"|"flex-end"){style.align_items=Some(value)}},
+            "gap"|"column-gap"|"row-gap"=>style.gap=v.trim_end_matches("px").parse::<i32>().unwrap_or(0).clamp(0,500),
             "margin"=>style.margin=v.trim_end_matches("px").parse().unwrap_or(0).clamp(-10000,10000),
             "margin-top"=>style.margin_top=Some(v.trim_end_matches("px").parse().unwrap_or(0).clamp(-10000,10000)),
             "margin-right"=>style.margin_right=Some(v.trim_end_matches("px").parse().unwrap_or(0).clamp(-10000,10000)),
@@ -129,6 +135,11 @@ fn merge(a:&mut Style,b:&Style) {
     if b.border_color.is_some(){a.border_color=b.border_color}
     if b.border_width>0{a.border_width=b.border_width}
     if b.border_style.is_some(){a.border_style=b.border_style.clone()}
+    if b.display.is_some(){a.display=b.display.clone()}
+    if b.flex_direction.is_some(){a.flex_direction=b.flex_direction.clone()}
+    if b.justify_content.is_some(){a.justify_content=b.justify_content.clone()}
+    if b.align_items.is_some(){a.align_items=b.align_items.clone()}
+    if b.gap>0{a.gap=b.gap}
     if b.margin!=0{a.margin=b.margin}
     if b.padding>0{a.padding=b.padding}
     if b.radius>0{a.radius=b.radius}

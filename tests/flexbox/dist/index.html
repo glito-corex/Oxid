@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+    <title>Flexbox Test - RustHtmlEngine</title>
+    <link rel="stylesheet" href="main.css">
+</head>
+<body>
+    <h1>Flexbox layout test</h1>
+    <p>This page checks row, column, gap, alignment and distribution.</p>
+
+    <h2>1. Equal-width row</h2>
+    <div class="row equal-row">
+        <div class="card purple">
+            <h3>Card one</h3>
+            <p>Automatic width.</p>
+        </div>
+        <div class="card blue">
+            <h3>Card two</h3>
+            <p>Automatic width.</p>
+        </div>
+        <div class="card green">
+            <h3>Card three</h3>
+            <p>Automatic width.</p>
+        </div>
+    </div>
+
+    <h2>2. Space-between</h2>
+    <div class="row spaced-row">
+        <div class="fixed-card purple">Left</div>
+        <div class="fixed-card blue">Center</div>
+        <div class="fixed-card green">Right</div>
+    </div>
+
+    <h2>3. Column with gap</h2>
+    <div class="column">
+        <div class="column-item">First item</div>
+        <div class="column-item">Second item</div>
+        <div class="column-item">Third item</div>
+    </div>
+
+    <h2>4. Hidden element</h2>
+    <div class="row">
+        <div class="column-item">Visible</div>
+        <div class="column-item hidden">This must not appear</div>
+        <div class="column-item">Visible</div>
+    </div>
+</body>
+</html>

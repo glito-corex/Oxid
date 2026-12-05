@@ -25,6 +25,7 @@ fn node_to_block(node:&Handle,rules:&[(String,Style)],inherited:&Style,base_dir:
             class.split_whitespace().any(|c|q==format!(".{c}")){merge(&mut style,s)}
     }
     let inline=attr(node,"style");if !inline.is_empty(){apply_declarations(&mut style,&inline)}
+    if style.display.as_deref()==Some("none"){return None;}
     if let NodeData::Text{contents}=&node.data {
         let text=contents.borrow().to_string();
         if text.trim().is_empty(){return None}

@@ -29,11 +29,42 @@ unsafe fn block_content_height(hdc:HDC,b:&Block,width:i32,height:i32)->i32 {
         image_render_size(image,st,width,height).1.max(1)+st.padding*2
     } else if !b.text.is_empty() {
         measure_text_height(hdc,&b.text,available,st)+8
+    } else if st.display.as_deref()==Some("flex") && st.flex_direction.as_deref()!=Some("column") {
+        let widths=flex_child_widths(b,available);
+        b.children.iter().zip(widths.iter()).map(|(child,child_width)|{
+            let mut item=child.clone();
+            item.style.width=Some(PositionValue{value:*child_width as f32,percent:false});
+            block_content_height(hdc,&item,*child_width,height)
+        }).max().unwrap_or(0)
     } else {
         b.children.iter().map(|child| block_content_height(hdc,child,available,height)).sum::<i32>()
+            + st.gap.saturating_mul(b.children.len().saturating_sub(1) as i32)
     };
     st.height.map(|value|value.resolve(height)).unwrap_or(natural_height).max(0)
 }
+fn flex_child_widths(parent:&Block,available_width:i32)->Vec<i32> {
+    let count=parent.children.len();
+    if count==0{return Vec::new();}
+    let gap=parent.style.gap.saturating_mul(count.saturating_sub(1) as i32);
+    let mut widths=vec![None;count];
+    let mut fixed_total=0i32;
+    let mut automatic_count=0usize;
+    for (index,child) in parent.children.iter().enumerate(){
+        if let Some(value)=child.style.width {
+            let width=value.resolve(available_width).max(1);
+            widths[index]=Some(width);
+            fixed_total=fixed_total.saturating_add(width);
+        }else{automatic_count+=1;}
+    }
+    let remaining=(available_width-gap-fixed_total).max(automatic_count as i32);
+    let automatic_width=if automatic_count>0 {remaining/automatic_count as i32} else {0};
+    let mut remainder=if automatic_count>0 {remaining%automatic_count as i32} else {0};
+    widths.into_iter().map(|width|width.unwrap_or_else(||{
+        let extra=if remainder>0 {remainder-=1;1}else{0};
+        (automatic_width+extra).max(1)
+    })).collect()
+}
+
 fn image_render_size(image:&ImageData,style:&Style,parent_width:i32,parent_height:i32)->(i32,i32) {
     let width=style.width.map(|value|value.resolve(parent_width)).filter(|value|*value>=0);
     let height=style.height.map(|value|value.resolve(parent_height)).filter(|value|*value>=0);
@@ -197,10 +228,44 @@ unsafe fn draw_block(hdc:HDC,b:&Block,x:&mut i32,y:&mut i32,width:i32,height:i32
         SetBkMode(hdc,old_mode);
         SetTextColor(hdc,old);
         *y+=content_height;
+    } else if st.display.as_deref()==Some("flex") && st.flex_direction.as_deref()!=Some("column") {
+        let child_width=(block_width-st.padding*2).max(1);
+        let widths=flex_child_widths(b,child_width);
+        let base_gap=st.gap;
+        let used_width=widths.iter().sum::<i32>()+base_gap.saturating_mul(widths.len().saturating_sub(1) as i32);
+        let free_space=(child_width-used_width).max(0);
+        let justify=st.justify_content.as_deref().unwrap_or("flex-start");
+        let (mut cursor,extra_gap)=match justify {
+            "center"=>(free_space/2,0),
+            "flex-end"=>(free_space,0),
+            "space-between" if widths.len()>1=>(0,free_space/(widths.len() as i32-1)),
+            "space-around" if !widths.is_empty()=>(free_space/(widths.len() as i32*2),free_space/widths.len() as i32),
+            "space-evenly" if !widths.is_empty()=>(free_space/(widths.len() as i32+1),free_space/(widths.len() as i32+1)),
+            _=>(0,0),
+        };
+        for (child,assigned_width) in b.children.iter().zip(widths.iter()) {
+            let mut item=child.clone();
+            item.style.width=Some(PositionValue{value:*assigned_width as f32,percent:false});
+            let child_height=block_content_height(hdc,&item,*assigned_width,height);
+            let cross_space=(content_height-child_height).max(0);
+            let cross_offset=match st.align_items.as_deref().unwrap_or("stretch") {
+                "center"=>cross_space/2,
+                "flex-end"=>cross_space,
+                _=>0,
+            };
+            let mut child_x=left+st.padding+cursor;
+            let mut child_y=content_top+cross_offset;
+            draw_block(hdc,&item,&mut child_x,&mut child_y,*assigned_width,height);
+            cursor+=*assigned_width+base_gap+extra_gap;
+        }
+        if !absolute { *y=content_top+content_height; }
     } else {
         let mut child_x=left+st.padding;
         let child_width=(block_width-st.padding*2).max(1);
-        for child in &b.children { draw_block(hdc,child,&mut child_x,y,child_width,height); }
+        for (index,child) in b.children.iter().enumerate() {
+            draw_block(hdc,child,&mut child_x,y,child_width,height);
+            if st.display.as_deref()==Some("flex") && index+1<b.children.len() { *y+=st.gap; }
+        }
     }
     if !absolute {
         if st.height.is_some() {
